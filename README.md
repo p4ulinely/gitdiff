@@ -9,7 +9,7 @@ Visualizador de diferenças git que roda direto no navegador. É estático, em J
 3. Escolha a branch. Os commits aparecem na coluna da esquerda e carregam aos poucos conforme você rola a lista.
 4. Clique num commit ou digite o hash no campo do topo. O campo também aceita hash abreviado, branch, tag, `HEAD~3`, `abc123^2` etc.
 
-Nada é enviado para fora: o `.git` é lido localmente pelo navegador.
+Nada é enviado para fora: o `.git` é lido localmente pelo navegador. A única exceção é o botão **Revisar com IA**, que envia as diferenças ao provedor escolhido, e só quando você clica em Revisar.
 
 ## Recursos
 
@@ -22,6 +22,13 @@ Nada é enviado para fora: o `.git` é lido localmente pelo navegador.
   - **os conflitos prováveis** com a base, com as linhas indicadas.
 - Diff unificado ou lado a lado, com destaque das palavras alteradas
 - Realce de sintaxe pela extensão do arquivo, ligado por padrão (botão **Sintaxe**): C# (`.cs`), JavaScript/JSX, TypeScript/TSX, HTML, CSS/SCSS/Less, Razor (`.cshtml`), Vue, Python, C, C++, Java, YAML e Dockerfile (detectado pelo nome: `Dockerfile`, `Dockerfile.dev`, `*.dockerfile`, `Containerfile`)
+- **Revisar com IA** (Gemini, Claude ou GPT, direto do navegador):
+  - na aba **Provedores**, informe o token de cada provedor e até três modelos, e marque o provedor e o modelo padrão. Os tokens ficam salvos só no navegador (`localStorage`);
+  - **Revisão rápida:** envia só as diferenças, para validar a alteração;
+  - **Revisão completa:** envia também o conteúdo completo dos arquivos alterados e o campo **Feature**, com a descrição da demanda, para a IA avaliar as alterações em relação ao que foi pedido;
+  - antes de enviar, uma confirmação mostra o modelo, os arquivos e uma estimativa de tokens;
+  - o retorno vem em três níveis (**Critical**, **Major** e **Minimal**), e cada apontamento leva ao arquivo e à linha no diff. O botão **Copiar revisão** copia tudo em Markdown;
+  - arquivos binários, gerados (lockfiles, `.min.js`) e muito grandes não são enviados.
 - Detecção de renomeações exatas, de arquivos binários e de submódulos, com prévia de imagens antes/depois
 - Atalhos: `j`/`k` para o próximo/anterior commit, `n`/`p` para o próximo/anterior arquivo
 - No Chrome/Edge, o botão **Reabrir** volta à última pasta usada
@@ -65,5 +72,8 @@ js/git.js    leitura do repositório: objetos, packs, refs, histórico, diff de 
 js/diff.js   diff de linhas (Myers + fallback patience), hunks, destaque intralinha
 js/compare.js  previsão de conflitos de um PR (merge de 3 vias aproximado)
 js/highlight.js  realce de sintaxe (lista de linguagens em Highlight.LANGUAGES)
+js/http.js   requisições HTTP (fetch com timeout, cancelamento e erros padronizados)
+js/ai.js     revisão por IA: provedores, configurações, material enviado, prompt e resposta
+js/review.js modal "Revisar com IA"
 js/app.js    interface
 ```

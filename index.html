@@ -55,6 +55,8 @@
     <div class="spacer"></div>
     <span id="status" class="status" aria-live="polite"></span>
 
+    <button id="aiBtn" class="btn ai-btn" data-i18n-attr="title:ai.buttonTitle"><span aria-hidden="true">✦</span> <span data-i18n="ai.button"></span></button>
+
     <div class="seg" id="viewToggle" role="group" data-i18n-attr="aria-label:toolbar.viewMode">
       <button data-view="unified" data-i18n="toolbar.unified"></button>
       <button data-view="split" data-i18n="toolbar.split"></button>
@@ -117,6 +119,72 @@
     </section>
   </main>
 
+  <!-- Revisar com IA (js/review.js). Os cartões dos provedores são gerados a partir de AI.PROVIDERS. -->
+  <dialog id="aiDialog" class="modal" aria-labelledby="aiTitle">
+    <div class="modal-box">
+      <header class="modal-head">
+        <h2 id="aiTitle" data-i18n="ai.title"></h2>
+        <div class="seg" id="aiTabs" role="tablist">
+          <button type="button" data-tab="review" data-i18n="ai.tabReview"></button>
+          <button type="button" data-tab="settings" data-i18n="ai.tabProviders"></button>
+        </div>
+        <div class="spacer"></div>
+        <button type="button" id="aiClose" class="icon-btn" data-i18n-attr="title:ai.close;aria-label:ai.close">✕</button>
+      </header>
+
+      <section id="aiReviewTab" class="modal-body">
+        <div id="aiScope" class="ai-scope"></div>
+
+        <label class="field ai-model-field" id="aiModelRow">
+          <span data-i18n="ai.model"></span>
+          <select id="aiModelSelect"></select>
+        </label>
+        <div id="aiNoProvider" class="cmp-box info" hidden>
+          <span data-i18n="ai.noProvider"></span>
+          <button type="button" class="btn" data-ai-settings data-i18n="ai.configure"></button>
+        </div>
+
+        <div class="ai-modes" id="aiModes" role="radiogroup">
+          <label class="ai-mode">
+            <input type="radio" name="aiMode" value="quick">
+            <span><strong data-i18n="ai.modeQuick"></strong><small data-i18n="ai.modeQuickDesc"></small></span>
+          </label>
+          <label class="ai-mode">
+            <input type="radio" name="aiMode" value="full">
+            <span><strong data-i18n="ai.modeFull"></strong><small data-i18n="ai.modeFullDesc"></small></span>
+          </label>
+        </div>
+
+        <label class="ai-feature" id="aiFeatureRow" hidden>
+          <span data-i18n="ai.feature"></span>
+          <textarea id="aiFeature" rows="5" data-i18n-attr="placeholder:ai.featurePlaceholder"></textarea>
+        </label>
+
+        <div class="ai-actions">
+          <button type="button" id="aiRunBtn" class="btn primary" data-i18n="ai.run"></button>
+          <button type="button" id="aiCancelBtn" class="btn" hidden data-i18n="ai.cancel"></button>
+          <span id="aiProgress" class="status" hidden></span>
+        </div>
+        <div id="aiConfirm" class="cmp-box ai-confirm" hidden>
+          <div id="aiConfirmText"></div>
+          <div class="ai-actions">
+            <button type="button" id="aiConfirmBtn" class="btn primary" data-i18n="ai.confirmSend"></button>
+            <button type="button" id="aiConfirmBack" class="btn" data-i18n="ai.confirmBack"></button>
+          </div>
+        </div>
+        <p class="muted ai-note" data-i18n="ai.privacy"></p>
+
+        <div id="aiResult" class="ai-result"></div>
+      </section>
+
+      <section id="aiSettingsTab" class="modal-body" hidden>
+        <p class="muted ai-note"><span data-i18n="ai.tokenNote"></span> <span id="aiSaved" class="ai-saved"></span></p>
+        <p class="muted ai-note" data-i18n="ai.defaultsNote"></p>
+        <div id="aiProviders" class="ai-providers"></div>
+      </section>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="js/i18n.js"></script>
@@ -128,6 +196,9 @@
   <script src="js/diff.js"></script>
   <script src="js/compare.js"></script>
   <script src="js/highlight.js"></script>
+  <script src="js/http.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/review.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -380,3 +380,110 @@ tr.eol td.code { color: var(--muted); font-style: italic; }
   font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); z-index: 100;
 }
 .toast.error { background: var(--del-fg); color: #fff; }
+
+/* ---------- Revisar com IA (js/review.js) ---------- */
+.ai-btn { font-size: 13px; padding: 4px 10px; }
+.ai-btn span[aria-hidden] { color: var(--ren-fg); }
+
+.modal {
+  width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  padding: 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg); color: var(--text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .3);
+}
+.modal::backdrop { background: rgba(0, 0, 0, .45); }
+.modal-box { display: flex; flex-direction: column; max-height: calc(100vh - 50px); }
+.modal-head {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg-soft);
+}
+.modal-head h2 { margin: 0; font-size: 15px; }
+.modal-body { padding: 14px 16px 18px; overflow: auto; min-height: 0; }
+
+.ai-scope { font-size: 13px; margin-bottom: 12px; word-break: break-word; }
+.ai-model-field select { max-width: 360px; }
+.ai-note { font-size: 12.5px; margin: 8px 0 0; }
+.ai-saved { color: var(--add-fg); margin-left: 6px; }
+
+.ai-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0 0; }
+.ai-mode {
+  display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+}
+.ai-mode:hover { background: var(--bg-soft); }
+.ai-mode:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.ai-mode input { margin-top: 3px; }
+.ai-mode strong { display: block; font-size: 13.5px; }
+.ai-mode small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+.ai-feature { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; font-size: 13px; font-weight: 600; }
+.ai-feature textarea {
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 7px 9px; resize: vertical; min-height: 90px;
+}
+.ai-feature textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+.ai-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+
+/* Cartões dos provedores */
+.ai-providers { display: grid; gap: 12px; margin-top: 12px; }
+.ai-provider { border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px 12px; margin: 0; }
+.ai-provider legend { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 13.5px; }
+.ai-provider legend label { cursor: pointer; }
+.ai-key-state { font-size: 11.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 0 7px; }
+.ai-key-state.ok { color: var(--add-fg); border-color: var(--add-fg); }
+.ai-field { display: grid; grid-template-columns: 130px 1fr; align-items: start; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.ai-field > span:first-child { padding-top: 5px; }
+.ai-token { display: flex; gap: 4px; align-items: center; }
+.ai-token input, .ai-model-row input[type="text"] { flex: 1; font-family: var(--mono); font-size: 12.5px; }
+.ai-models { display: grid; gap: 6px; }
+.ai-model-row { display: flex; align-items: center; gap: 8px; }
+.ai-key-link { display: inline-block; margin-top: 8px; font-size: 12.5px; color: var(--accent); text-decoration: none; }
+.ai-key-link:hover { text-decoration: underline; }
+input[type="password"] {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-width: 0;
+}
+
+/* Resultado */
+.ai-result:empty { display: none; }
+.ai-result { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.ai-meta { font-size: 12px; color: var(--muted); }
+.ai-omitted { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.ai-omitted ul { margin: 4px 0 0; padding-left: 20px; }
+.ai-summary h3, .ai-group h3 { font-size: 14px; margin: 14px 0 6px; }
+.ai-summary p { margin: 0; white-space: pre-wrap; }
+.ai-counts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.ai-chip { font-size: 12px; border: 1px solid currentColor; border-radius: 10px; padding: 1px 9px; }
+.sev-critical { --sev: var(--del-fg); }
+.sev-major { --sev: var(--mod-fg); }
+.sev-minimal { --sev: var(--accent); }
+.ai-chip { color: var(--sev); }
+.ai-group h3 { color: var(--sev); }
+.ai-finding {
+  border: 1px solid var(--border); border-left: 3px solid var(--sev); border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 8px; font-size: 13px;
+}
+.ai-finding header { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.ai-finding p { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; }
+.ai-finding code, .ai-summary code { background: var(--bg-mute); padding: 0 4px; border-radius: 3px; font-size: 12px; }
+.ai-loc { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+a.ai-loc { color: var(--accent); text-decoration: none; }
+a.ai-loc:hover { text-decoration: underline; }
+.ai-suggestion span { font-weight: 600; }
+.ai-raw {
+  white-space: pre-wrap; word-break: break-word; font-size: 12px;
+  background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; padding: 10px; max-height: 50vh; overflow: auto;
+}
+
+/* Linha citada pela revisão, ao pular para ela */
+@keyframes flash { from { box-shadow: inset 0 0 0 999px var(--accent-soft); } to { box-shadow: none; } }
+tr.flash td { animation: flash 2s ease-out; }
+
+.ai-confirm { margin-top: 12px; border-color: var(--accent); background: var(--accent-soft); }
+.ai-confirm p { margin: 4px 0 0; }
+.ai-confirm .ai-actions { margin-top: 10px; }
+.ai-confirm-warn { color: var(--mod-fg); }
+.ai-result-tools { display: flex; justify-content: flex-end; margin-top: 8px; }
+.ai-result-tools .btn { font-size: 12.5px; padding: 3px 10px; }

@@ -776,6 +776,60 @@
     setActiveFile(i);
   }
 
+  /* ---------- Revisar com IA (js/review.js) ---------- */
+
+  // O que o painel mostra, no formato que a revisão usa. As mensagens dos commits vão como contexto.
+  function reviewSubject() {
+    if (!state.repo || !state.subject) return null;
+    if (state.subject === 'compare' && state.compare) {
+      const cmp = state.compare;
+      const msgs = cmp.res.ahead.slice(0, 50).map((c) => '- ' + c.message.split('\n')[0].trim());
+      return {
+        key: 'cmp:' + cmp.baseSha + '..' + cmp.headSha,
+        label: `${refLabel(cmp.baseRef)} ← ${refLabel(cmp.headRef)}`,
+        message: msgs.join('\n'),
+        repo: state.repo,
+        changes: state.changes,
+      };
+    }
+    const c = state.current;
+    if (!c) return null;
+    return {
+      key: 'commit:' + c.sha,
+      label: `${short(c.sha)} ${c.message.split('\n')[0].trim()}`,
+      message: c.message.trim(),
+      repo: state.repo,
+      changes: state.changes,
+    };
+  }
+
+  // Vai até o arquivo e, se houver, até a linha (lado novo) citada pela revisão.
+  async function jumpToLine(path, line) {
+    const i = state.changes.findIndex((ch) => ch.path === path);
+    if (i < 0) return;
+    jumpToFile(i);
+    if (!line) return;
+    const gen = state.gen;
+    const s = el.diffs.querySelector(`.file[data-index="${i}"]`);
+    if (s.querySelector('.file-body.placeholder')) {
+      if (state.observer) state.observer.unobserve(s);
+      await renderFileBody(i, gen);
+      if (gen !== state.gen || !s.isConnected) return;
+    }
+    const rows = [...s.querySelectorAll('tr[data-n]')];
+    // A linha exata pode estar fora dos hunks: usa a mais próxima exibida.
+    let best = null, dist = Infinity;
+    for (const tr of rows) {
+      const n = +tr.dataset.n;
+      if (n && Math.abs(n - line) < dist) { best = tr; dist = Math.abs(n - line); }
+    }
+    if (!best) return;
+    best.scrollIntoView({ block: 'center' });
+    best.classList.remove('flash');
+    void best.offsetWidth; // reinicia a animação
+    best.classList.add('flash');
+  }
+
   /* ---------- painel de diffs ---------- */
 
   function pathHTML(p) {
@@ -1359,7 +1413,7 @@
 
     document.addEventListener('keydown', (e) => {
       const typing = e.target instanceof Element && e.target.closest('input, select, textarea');
-      if (e.ctrlKey || e.metaKey || e.altKey || typing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || typing || document.querySelector('dialog[open]')) return;
       const map = { j: () => navigateCommit(1), k: () => navigateCommit(-1), n: () => navigateFile(1), p: () => navigateFile(-1) };
       if (map[e.key]) {
         e.preventDefault();
@@ -1381,6 +1435,7 @@
     setAppMode(state.appMode, false);
     setFileMode(state.fileMode, false);
     bindEvents();
+    Review.init({ getSubject: reviewSubject, jumpTo: (p, l) => jumpToLine(p, l).catch(console.error), toast, errorMessage });
 
     if (!('DecompressionStream' in window)) {
       state.supportKey = 'support.noDecompression';

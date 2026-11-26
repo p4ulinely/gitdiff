@@ -5,8 +5,8 @@ Visualizador de diferenças git que roda no navegador e é estático. O `.git` �
 ## Restrições do projeto
 
 - **JavaScript puro, sem dependências, sem build, sem npm.** Não adicione frameworks nem bibliotecas.
-- **Scripts clássicos, não ES modules.** A página precisa funcionar aberta via `file://`, onde `import` é bloqueado por CORS. Cada arquivo é uma IIFE que expõe um global (`GitFS`, `Git`, `Diff`, `Compare`, `Highlight`, `I18n`).
-- **A ordem dos `<script>` no `index.html` importa:** `i18n.js` → `locales/*.js` → `fs.js` → `git.js` → `diff.js` → `compare.js` → `highlight.js` → `app.js`.
+- **Scripts clássicos, não ES modules.** A página precisa funcionar aberta via `file://`, onde `import` é bloqueado por CORS. Cada arquivo é uma IIFE que expõe um global (`GitFS`, `Git`, `Diff`, `Compare`, `Highlight`, `Http`, `AI`, `Review`, `I18n`).
+- **A ordem dos `<script>` no `index.html` importa:** `i18n.js` → `locales/*.js` → `fs.js` → `git.js` → `diff.js` → `compare.js` → `highlight.js` → `http.js` → `ai.js` → `review.js` → `app.js`.
 - APIs do navegador usadas: File System Access API (`showDirectoryPicker`), com `<input webkitdirectory>` como alternativa; `DecompressionStream('deflate')` para o zlib; `Intl`; IndexedDB para lembrar a última pasta; `localStorage` para preferências (chaves com prefixo `gitdiff:`).
 
 ## Arquitetura
@@ -18,6 +18,9 @@ Visualizador de diferenças git que roda no navegador e é estático. O `.git` �
 | `js/compare.js` | Previsão de conflitos de um PR (`Compare.analyze`). Não depende do DOM. |
 | `js/diff.js` | Myers O(ND) com limite `maxD`. Acima dele usa o fallback *patience* (âncoras em linhas únicas + LIS). Também `buildHunks` e `intraline`, que devolve intervalos `[início, fim)` das palavras alteradas. Não depende do DOM. |
 | `js/highlight.js` | Realce de sintaxe próprio (lexers à mão com regex sticky). A lista de linguagens é `LANGUAGES` (C# é a principal); não a repita aqui. JS/JSX, TS/TSX, C#, C, C++ e Java compartilham o `lexCode`, com ramos por linguagem. HTML/Razor/Vue usam o `lexHtml`, e CSS/SCSS/Less o `lexCss`. Python, YAML e Dockerfile têm lexers próprios (`lexPython`, `lexYaml`, `lexDocker`); YAML e Dockerfile são orientados a linha. Arquivos sem extensão (Dockerfile) são reconhecidos pelo nome em `BY_NAME`, que é checado antes de `EXT` em `langFor`. O mapeamento de extensões fica em `EXT`, e `.h` é tratado como C++ (as palavras-chave de C++ incluem as de C). `Highlight.lines(texto, lang)` devolve tokens `[classe, texto]` por linha. Não depende do DOM. |
+| `js/http.js` | `Http.request`/`Http.post`: `fetch` com timeout, cancelamento por `signal` e `HttpError` com `code`/`params` (traduzido por `errors.<code>`). O cancelamento de quem chamou relança o `AbortError` (`Http.isAbort`). Não depende do DOM. |
+| `js/ai.js` | Revisão por LLM: `PROVIDERS` (Gemini, Claude, GPT, cada um com seu `call`), configurações em `localStorage` (`gitdiff:ai`), `collect` (material com orçamento por modo), `buildPrompt`, `parseReview` e `review`. Não depende do DOM. |
+| `js/review.js` | Modal "Revisar com IA" (abas Revisar e Provedores). Recebe do `app.js` `getSubject()` e `jumpTo(path, line)`. |
 | `js/i18n.js` | `t()`, `html()`, plurais, fallback para `en`, `data-i18n*`, `I18n.missing(code)`. |
 | `js/app.js` | Toda a interface e o estado (`state`). |
 
@@ -36,6 +39,16 @@ Pontos que não são óbvios:
   - **Conflitos (`compare.js`):** cada arquivo alterado nos dois lados vira regiões de linhas em coordenadas do ancestral, e o conflito existe quando as regiões se sobrepõem ou se encostam, salvo alteração idêntica. Também são detectados modificado×removido, adicionado nos dois lados, binário e renomeado diferente. O resultado fica em `ch.conflict` e é calculado em segundo plano, depois da exibição (`analyzeConflicts` → `updateConflictUI`).
   - **Validação:** a previsão foi validada contra `git merge-tree --write-tree` (merge real, sem alterar o repositório), com 100% de acerto em 600 arquivos com edições aleatórias. **Qualquer mudança em `compare.js`, `compareTips` ou na detecção de renomeações deve repetir esse teste.** Erros já cometidos: tratar renomeação de um lado só como conflito, e não detectar renomeação com edição.
   - **Base padrão:** `origin/HEAD` → `main`/`master`/`develop`. O compare padrão é a branch atual. As escolhas ficam em `localStorage` (`cmp:base`/`cmp:head`).
+- **Revisar com IA:**
+  - **Tokens só no navegador:** ficam em `localStorage` (`gitdiff:ai`) e só vão para a API do próprio provedor. Nunca os registre em log nem os inclua em mensagens de erro.
+  - **Chamadas direto do navegador:** o Claude exige o cabeçalho `anthropic-dangerous-direct-browser-access`. O GPT vai sem `temperature`/`max_tokens`, porque os modelos de raciocínio recusam valores fora do padrão.
+  - **Modos (`AI.MODES`):** `quick` envia só os hunks. `full` envia hunks com mais contexto, o conteúdo novo dos arquivos alterados e o campo **Feature** (descrição da demanda). Os arquivos inteiros só entram com o que sobra do orçamento, porque as diferenças têm prioridade. Binários, gerados (`GENERATED`) e arquivos grandes são omitidos e listados no prompt.
+  - **Linhas citáveis:** o diff enviado leva na margem o número da linha nova, e a resposta usa esse número para o `jumpTo`.
+  - **Resposta:** é pedida em JSON (`{ summary, findings[{ severity, file, line, title, detail, suggestion }] }`). `parseReview` tolera cercas ```` ```json ```` e sinônimos de severidade. Sem JSON, a interface mostra o texto bruto. Tudo que vem do modelo passa por `esc()`.
+  - **Confirmação:** ao clicar em Revisar, o material e o prompt são montados primeiro. Depois `askConfirm` mostra o provedor/modelo, os arquivos e uma estimativa de tokens (~4 caracteres por token), e só envia com **Enviar**. Voltar, ou fechar a modal, desiste sem enviar nada.
+  - **Copiar:** `reviewMarkdown` gera a revisão em Markdown. O retorno aparece no próprio botão, porque o toast fica atrás da modal (camada superior do `<dialog>`).
+  - **Execução:** uma revisão por vez. Ela continua com a modal fechada, e o resultado fica guardado pela chave do assunto (commit ou base..compare).
+  - **Testes:** o núcleo (`collect`, `buildPrompt`, `parseReview`, provedores) roda no Node com um `fetch` falso. No teste de ponta a ponta, substitua o `window.fetch` só para os hosts dos provedores, e o mock precisa respeitar o `signal`.
 - **Arquivo sem `\n` final:** a última linha recebe um sufixo `\u0000` só na chave de comparação. Assim, "sem quebra de linha no final" conta como diferença.
 - **Realce de sintaxe:**
   - **Arquivo inteiro:** os lados antigo e novo são tokenizados inteiros, nunca por hunk, para que comentários e strings de várias linhas e blocos Razor saiam certos. Isso é feito em `ensureTokens(ch)` no `renderFileBody` (o único caminho de renderização do corpo), só para arquivos exibidos com realce. O resultado fica em `ch.diff.tokA`/`tokB`. **Não guarde o texto dos arquivos no diff:** as estatísticas são calculadas para todos os arquivos do commit, e guardar o texto multiplicaria a memória. Os blobs são relidos do cache do repositório.
