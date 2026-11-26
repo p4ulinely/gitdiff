@@ -26,6 +26,7 @@ Nada é enviado para fora: o `.git` é lido localmente pelo navegador. A única 
   - na aba **Provedores**, informe o token de cada provedor e até três modelos, e marque o provedor e o modelo padrão. Os tokens ficam salvos só no navegador (`localStorage`);
   - **Revisão rápida:** envia só as diferenças, para validar a alteração;
   - **Revisão completa:** envia também o conteúdo completo dos arquivos alterados e o campo **Feature**, com a descrição da demanda, para a IA avaliar as alterações em relação ao que foi pedido;
+  - em **Arquivos**, todos os arquivos alterados vêm marcados. Desmarque os que não devem ir para a revisão, com filtro e o botão **Marcar/Desmarcar todos**;
   - antes de enviar, uma confirmação mostra o modelo, os arquivos e uma estimativa de tokens;
   - o retorno vem em três níveis (**Critical**, **Major** e **Minimal**), e cada apontamento leva ao arquivo e à linha no diff. O botão **Copiar revisão** copia tudo em Markdown;
   - arquivos binários, gerados (lockfiles, `.min.js`) e muito grandes não são enviados.

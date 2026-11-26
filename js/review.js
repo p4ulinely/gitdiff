@@ -16,6 +16,10 @@
   let el = null, ctx = null, settings = null;
   let running = null;        // { ctrl, key, label, model, started, timer }
   const results = new Map(); // key do assunto → último resultado (ou erro)
+  // key do assunto → caminhos desmarcados. Guarda as exclusões (e não a seleção) porque o
+  // padrão é tudo marcado; vale durante a sessão.
+  const excluded = new Map();
+  let listedKey = null;      // assunto cuja lista de arquivos está renderizada
   let saveTimer = 0;
 
   const providerName = (id) => AI.PROVIDERS[id].name;
@@ -32,6 +36,8 @@
       scope: $('aiScope'), model: $('aiModelSelect'), modelRow: $('aiModelRow'), noProvider: $('aiNoProvider'),
       modes: $('aiModes'), featureRow: $('aiFeatureRow'), feature: $('aiFeature'),
       run: $('aiRunBtn'), cancel: $('aiCancelBtn'), progress: $('aiProgress'), result: $('aiResult'),
+      files: $('aiFiles'), filesCount: $('aiFilesCount'), filesToggle: $('aiFilesToggle'),
+      filesFilter: $('aiFilesFilter'), fileList: $('aiFileList'),
       confirm: $('aiConfirm'), confirmText: $('aiConfirmText'), confirmBtn: $('aiConfirmBtn'), confirmBack: $('aiConfirmBack'),
       providers: $('aiProviders'), saved: $('aiSaved'),
     };
@@ -62,6 +68,16 @@
       scheduleSave(false);
     });
     el.model.addEventListener('change', () => (el.model.dataset.touched = '1'));
+    el.fileList.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"][data-path]');
+      if (!cb) return;
+      const set = excludedSet();
+      if (cb.checked) set.delete(cb.dataset.path);
+      else set.add(cb.dataset.path);
+      updateFilesState();
+    });
+    el.filesToggle.addEventListener('click', toggleAllFiles);
+    el.filesFilter.addEventListener('input', filterFiles);
     el.run.addEventListener('click', () => startReview());
     el.cancel.addEventListener('click', () => running && running.ctrl.abort());
     el.confirmBtn.addEventListener('click', () => answerConfirm(true));
@@ -199,6 +215,7 @@
 
     for (const r of el.modes.querySelectorAll('input[name="aiMode"]')) r.checked = r.value === settings.mode;
     renderMode();
+    renderFiles(subject);
     renderRunState();
     renderResult();
   }
@@ -207,11 +224,87 @@
     el.featureRow.hidden = settings.mode !== 'full';
   }
 
+  /* ---------- seleção de arquivos ---------- */
+
+  function excludedSet(subject = ctx.getSubject()) {
+    if (!subject) return new Set();
+    let set = excluded.get(subject.key);
+    if (!set) excluded.set(subject.key, (set = new Set()));
+    return set;
+  }
+
+  const selectedCount = (subject) => {
+    if (!subject) return 0;
+    const set = excludedSet(subject);
+    return subject.changes.filter((ch) => !set.has(ch.path)).length;
+  };
+
+  const fileStatHTML = (d) => (d && d.kind === 'text'
+    ? `<span class="add">+${d.adds}</span> <span class="del">−${d.dels}</span>` : '');
+
+  // A lista só é refeita quando o assunto muda; senão só as marcas e as estatísticas.
+  function renderFiles(subject) {
+    el.files.hidden = !subject || !subject.changes.length;
+    if (!subject) { listedKey = null; return; }
+    const set = excludedSet(subject);
+    if (listedKey !== subject.key) {
+      listedKey = subject.key;
+      el.filesFilter.value = '';
+      el.fileList.innerHTML = subject.changes.map((ch) => {
+        const name = ch.oldPath ? `${ch.oldPath} → ${ch.path}` : ch.path;
+        return `<li data-search="${esc(name.toLowerCase())}"><label>` +
+          `<input type="checkbox" data-path="${esc(ch.path)}">` +
+          `<span class="badge s-${esc(ch.status)}">${esc(ch.status)}</span>` +
+          `<span class="ai-file-name" title="${esc(name)}">${esc(name)}</span>` +
+          `<span class="ai-file-stat"></span></label></li>`;
+      }).join('');
+    }
+    const stats = el.fileList.querySelectorAll('.ai-file-stat');
+    el.fileList.querySelectorAll('input[data-path]').forEach((cb, i) => {
+      cb.checked = !set.has(cb.dataset.path);
+      stats[i].innerHTML = fileStatHTML(subject.changes[i].diff);
+    });
+    updateFilesState();
+  }
+
+  const visibleBoxes = () => [...el.fileList.querySelectorAll('li:not([hidden]) input[data-path]')];
+
+  function updateFilesState() {
+    const subject = ctx.getSubject();
+    if (!subject) return;
+    el.filesCount.textContent = t('ai.filesCount', { selected: selectedCount(subject), total: subject.changes.length });
+    // O botão age sobre os arquivos visíveis (respeita o filtro).
+    const boxes = visibleBoxes();
+    el.filesToggle.textContent = t(boxes.length && boxes.every((cb) => cb.checked) ? 'ai.filesNone' : 'ai.filesAll');
+    el.filesToggle.disabled = !boxes.length;
+    renderRunState();
+  }
+
+  function toggleAllFiles() {
+    const boxes = visibleBoxes();
+    const check = !boxes.every((cb) => cb.checked);
+    const set = excludedSet();
+    for (const cb of boxes) {
+      cb.checked = check;
+      if (check) set.delete(cb.dataset.path);
+      else set.add(cb.dataset.path);
+    }
+    updateFilesState();
+  }
+
+  function filterFiles() {
+    const q = el.filesFilter.value.trim().toLowerCase();
+    for (const li of el.fileList.children) li.hidden = !!q && !li.dataset.search.includes(q);
+    updateFilesState();
+  }
+
   function renderRunState() {
     const subject = ctx.getSubject();
     const busy = !!running;
     const confirming = busy && running.phase === 'confirm';
-    el.run.disabled = busy || !subject || !subject.changes.length || !AI.choices(settings).length;
+    const none = !!subject && subject.changes.length > 0 && !selectedCount(subject);
+    el.run.disabled = busy || !subject || !subject.changes.length || !AI.choices(settings).length || none;
+    el.run.title = none ? t('ai.filesEmpty') : '';
     el.cancel.hidden = !busy || confirming;
     el.progress.hidden = !busy || confirming;
     el.confirm.hidden = !confirming;
@@ -227,7 +320,10 @@
     const tokens = Math.round((prompt.system.length + prompt.user.length) / 4); // estimativa: ~4 caracteres por token
     const files = [t('ai.confirmFiles', { count: material.sent })];
     if (material.fullSent) files.push(t('ai.fullSent', { count: material.fullSent }));
-    if (material.omitted.length) files.push(t('ai.omitted', { count: material.omitted.length }));
+    const unchecked = material.omitted.filter((o) => o.reason === 'excluded').length;
+    const skipped = material.omitted.length - unchecked;
+    if (unchecked) files.push(t('ai.unchecked', { count: unchecked }));
+    if (skipped) files.push(t('ai.omitted', { count: skipped }));
     let h = `<strong>${esc(t('ai.confirmTitle', { provider: providerName(provider), model }))}</strong>` +
       `<p>${esc(t(mode === 'full' ? 'ai.modeFull' : 'ai.modeQuick'))} · ${esc(files.join(' · '))}</p>` +
       `<p class="muted">${esc(t('ai.confirmTokens', { tokens: fmtNum(tokens) }))}</p>`;
@@ -267,7 +363,7 @@
 
     const entry = { label: subject.label, provider, model, mode };
     try {
-      const material = await AI.collect(subject.repo, subject.changes, mode);
+      const material = await AI.collect(subject.repo, subject.changes, mode, { exclude: new Set(excludedSet(subject)) });
       if (ctrl.signal.aborted) throw new DOMException('aborted', 'AbortError');
       if (!material.sent) throw new AI.AIError('aiNoChanges');
       const prompt = AI.buildPrompt({ mode, language: languageName(), subject, feature, material });

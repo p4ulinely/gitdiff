@@ -487,3 +487,17 @@ tr.flash td { animation: flash 2s ease-out; }
 .ai-confirm-warn { color: var(--mod-fg); }
 .ai-result-tools { display: flex; justify-content: flex-end; margin-top: 8px; }
 .ai-result-tools .btn { font-size: 12.5px; padding: 3px 10px; }
+
+/* Seleção de arquivos da revisão */
+.ai-files { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.ai-files summary { padding: 8px 12px; cursor: pointer; }
+.ai-files[open] summary { border-bottom: 1px solid var(--border); }
+.ai-files-tools { display: flex; gap: 8px; padding: 8px 12px 4px; }
+.ai-files-tools .btn { font-size: 12.5px; padding: 3px 10px; }
+.ai-files-tools input { flex: 1; font-size: 12.5px; }
+.ai-file-list { list-style: none; margin: 0; padding: 4px 0 8px; max-height: 240px; overflow: auto; }
+.ai-file-list label { display: flex; align-items: center; gap: 8px; padding: 3px 12px; cursor: pointer; }
+.ai-file-list label:hover { background: var(--bg-soft); }
+.ai-file-list label:has(input:not(:checked)) .ai-file-name { color: var(--muted); text-decoration: line-through; }
+.ai-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; }
+.ai-file-stat { font-family: var(--mono); font-size: 11px; flex-shrink: 0; }

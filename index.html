@@ -160,6 +160,15 @@
           <textarea id="aiFeature" rows="5" data-i18n-attr="placeholder:ai.featurePlaceholder"></textarea>
         </label>
 
+        <details class="ai-files" id="aiFiles">
+          <summary><strong data-i18n="ai.filesTitle"></strong> <span id="aiFilesCount" class="muted"></span></summary>
+          <div class="ai-files-tools">
+            <button type="button" id="aiFilesToggle" class="btn"></button>
+            <input type="search" id="aiFilesFilter" data-i18n-attr="placeholder:ai.filesFilter" autocomplete="off" spellcheck="false">
+          </div>
+          <ul id="aiFileList" class="ai-file-list"></ul>
+        </details>
+
         <div class="ai-actions">
           <button type="button" id="aiRunBtn" class="btn primary" data-i18n="ai.run"></button>
           <button type="button" id="aiCancelBtn" class="btn" hidden data-i18n="ai.cancel"></button>

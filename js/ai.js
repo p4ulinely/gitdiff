@@ -242,14 +242,18 @@
 
   /* Lê os blobs e monta o material dentro do orçamento do modo. As diferenças têm prioridade:
    * os arquivos inteiros (modo completo) só entram com o que sobrar.
+   * `opts.exclude`: caminhos desmarcados pelo usuário. Não são lidos, e entram em `omitted`
+   * com o motivo 'excluded', para o prompt avisar que existem mas ficaram de fora.
    * Devolve { diff, files, sent, fullSent, omitted: [{ path, reason }], chars }. */
-  async function collect(repo, changes, mode) {
+  async function collect(repo, changes, mode, opts = {}) {
+    const exclude = opts.exclude || new Set();
     const cfg = MODES[mode] || MODES.quick;
     const patches = [], full = [], omitted = [];
     let used = 0;
     const pending = []; // arquivos candidatos a irem inteiros
 
     for (const ch of changes) {
+      if (exclude.has(ch.path)) { omitted.push({ path: ch.path, reason: 'excluded' }); continue; }
       if (isGitlink(ch.oldMode) || isGitlink(ch.newMode)) { omitted.push({ path: ch.path, reason: 'submodule' }); continue; }
       if (GENERATED.test(ch.path)) { omitted.push({ path: ch.path, reason: 'generated' }); continue; }
       let a, b;
@@ -325,8 +329,13 @@
     const parts = [`Change under review: ${subject.label}`];
     if (full && feature) parts.push(`Requested feature/task (what the author is trying to implement):\n<feature>\n${feature}\n</feature>`);
     if (subject.message) parts.push(`Commit message(s):\n<description>\n${subject.message}\n</description>`);
-    if (material.omitted.length) {
-      parts.push('Files changed but not included: ' + material.omitted.map((o) => `${o.path} (${o.reason})`).join(', '));
+    const out = material.omitted.filter((o) => o.reason === 'excluded').map((o) => o.path);
+    const skipped = material.omitted.filter((o) => o.reason !== 'excluded');
+    if (out.length) {
+      parts.push('Also changed, but left out of this review by the author (do not report on them or assume they are missing): ' + out.join(', '));
+    }
+    if (skipped.length) {
+      parts.push('Files changed but not included (binary, generated or too large): ' + skipped.map((o) => `${o.path} (${o.reason})`).join(', '));
     }
     parts.push(`Diff (left margin = line number in the new version):\n<diff>\n${material.diff}\n</diff>`);
     if (material.files) parts.push(`Complete new version of the modified files, for context:\n<files>\n${material.files}\n</files>`);
